@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   CATEGORIES,
-  PRODUCTS,
   rupiah,
   type Category,
   type Product,
@@ -14,14 +13,18 @@ const CART_KEY = "savwa-cart-v1";
 
 type Cart = Record<string, number>;
 
-export default function Store() {
+export default function Store({ products }: { products: Product[] }) {
   const [filter, setFilter] = useState<Category | "semua">("semua");
   const [query, setQuery] = useState("");
   const [cart, setCart] = useState<Cart>({});
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [note, setNote] = useState("");
+  const [website, setWebsite] = useState(""); // honeypot
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
@@ -43,23 +46,23 @@ export default function Store() {
 
   const visible = useMemo(
     () =>
-      PRODUCTS.filter(
+      products.filter(
         (p) =>
           (filter === "semua" || p.category === filter) &&
           p.name.toLowerCase().includes(query.trim().toLowerCase()),
       ),
-    [filter, query],
+    [products, filter, query],
   );
 
   const lines = useMemo(
     () =>
       Object.entries(cart)
         .map(([id, qty]) => ({
-          product: PRODUCTS.find((p) => p.id === id),
+          product: products.find((p) => p.id === id),
           qty,
         }))
         .filter((l): l is { product: Product; qty: number } => !!l.product && l.qty > 0),
-    [cart],
+    [cart, products],
   );
   const count = lines.reduce((s, l) => s + l.qty, 0);
   const total = lines.reduce((s, l) => s + l.qty * l.product.price, 0);
@@ -73,28 +76,52 @@ export default function Store() {
       return copy;
     });
 
-  const checkout = () => {
-    const text = [
-      "Halo Savwa Store, saya mau pesan:",
-      "",
-      ...lines.map(
-        (l, i) =>
-          `${i + 1}. ${l.product.size === "Hampers" || l.product.category === "lainnya" ? "" : l.product.size + " "}${l.product.name} x${l.qty} = ${rupiah(l.qty * l.product.price)}`,
-      ),
-      "",
-      `Subtotal: ${rupiah(total)} (belum termasuk ongkir)`,
-      "",
-      `Nama: ${name || "-"}`,
-      `Alamat: ${address || "-"}`,
-      note ? `Catatan: ${note}` : "",
-    ]
-      .filter((l, i, a) => !(l === "" && a[i - 1] === ""))
-      .join("\n");
-    window.open(
-      `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`,
-      "_blank",
-      "noopener",
-    );
+  const checkout = async () => {
+    setError("");
+    if (!name.trim()) return setError("Nama penerima wajib diisi.");
+    if (phone.replace(/\D/g, "").length < 8)
+      return setError("Isi nomor WhatsApp yang aktif.");
+    setSending(true);
+    try {
+      const res = await fetch("/api/order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          phone,
+          address,
+          note,
+          website,
+          items: lines.map((l) => ({ id: l.product.id, qty: l.qty })),
+        }),
+      });
+      const data = (await res.json()) as { code?: string; error?: string };
+      if (!res.ok) throw new Error(data.error ?? "Gagal membuat pesanan.");
+      const text = [
+        `Halo Savwa Store, saya mau pesan (kode ${data.code}):`,
+        "",
+        ...lines.map(
+          (l, i) =>
+            `${i + 1}. ${l.product.name} x${l.qty} = ${rupiah(l.qty * l.product.price)}`,
+        ),
+        "",
+        `Subtotal: ${rupiah(total)} (belum termasuk ongkir)`,
+        "",
+        `Nama: ${name}`,
+        `Alamat: ${address || "-"}`,
+        note ? `Catatan: ${note}` : "",
+      ]
+        .filter((l, i, a) => !(l === "" && a[i - 1] === ""))
+        .join("\n");
+      setCart({});
+      window.location.assign(
+        `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`,
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Terjadi kesalahan.");
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -247,6 +274,21 @@ export default function Store() {
                     placeholder="Nama penerima"
                     className="w-full rounded-lg border border-[#E0CDB0] px-3 py-2 text-sm outline-none focus:border-[#7A2E1E]"
                   />
+                  <input
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="Nomor WhatsApp (08xx...)"
+                    inputMode="tel"
+                    className="w-full rounded-lg border border-[#E0CDB0] px-3 py-2 text-sm outline-none focus:border-[#7A2E1E]"
+                  />
+                  <input
+                    value={website}
+                    onChange={(e) => setWebsite(e.target.value)}
+                    tabIndex={-1}
+                    autoComplete="off"
+                    aria-hidden="true"
+                    className="absolute left-[-9999px] h-0 w-0 opacity-0"
+                  />
                   <textarea
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
@@ -272,12 +314,17 @@ export default function Store() {
               <p className="mb-3 text-xs text-[#6B4A36]">
                 Ongkir dihitung setelah alamat dikonfirmasi lewat WhatsApp.
               </p>
+              {error && (
+                <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">
+                  {error}
+                </p>
+              )}
               <button
-                disabled={lines.length === 0}
+                disabled={lines.length === 0 || sending}
                 onClick={checkout}
                 className="w-full rounded-full bg-[#1F9D55] py-3 font-semibold text-white hover:bg-[#188046] disabled:cursor-not-allowed disabled:opacity-40"
               >
-                Pesan via WhatsApp
+                {sending ? "Memproses..." : "Pesan via WhatsApp"}
               </button>
             </div>
           </aside>
