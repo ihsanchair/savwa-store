@@ -1,7 +1,18 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { login, logout, requireAuth } from "@/lib/auth";
+import {
+  endOtherSessions,
+  hashPassword,
+  login,
+  logout,
+  normEmail,
+  PASSWORD_MIN,
+  register,
+  requireAuth,
+  validEmail,
+  verifyPassword,
+} from "@/lib/auth";
 import { batch, first, stmt, STATUSES, type OrderStatus } from "@/lib/db";
 import { changeStatus, createOrder, OrderError } from "@/lib/orders";
 
@@ -13,13 +24,74 @@ const str = (v: FormDataEntryValue | null, max = 400) =>
   String(v ?? "").trim().slice(0, max);
 
 export async function loginAction(formData: FormData) {
-  const ok = await login(String(formData.get("password") ?? ""));
-  redirect(ok ? "/admin" : "/admin/login?salah=1");
+  const email = str(formData.get("email"), 120);
+  const r = await login(email, String(formData.get("password") ?? ""));
+  if (r === "ok") redirect("/admin");
+  const q = new URLSearchParams({ email, err: r });
+  redirect(`/admin/login?${q}`);
+}
+
+export async function registerAction(formData: FormData) {
+  const name = str(formData.get("name"), 60);
+  const email = normEmail(str(formData.get("email"), 120));
+  const pw = String(formData.get("password") ?? "");
+  const pw2 = String(formData.get("password2") ?? "");
+  const back = (err: string) =>
+    redirect(`/admin/daftar?${new URLSearchParams({ err, name, email })}`);
+  if (!name) back("Nama wajib diisi.");
+  if (!validEmail(email)) back("Email tidak valid.");
+  if (pw.length < PASSWORD_MIN) back(`Password minimal ${PASSWORD_MIN} karakter.`);
+  if (pw !== pw2) back("Konfirmasi password tidak sama.");
+  if (await first("SELECT id FROM admins WHERE email = ?", email)) back("Email ini sudah terdaftar.");
+  const { owner } = await register(name, email, pw);
+  redirect(owner ? "/admin" : "/admin/daftar?menunggu=1");
 }
 
 export async function logoutAction() {
   await logout();
   redirect("/admin/login");
+}
+
+export async function updateProfileAction(formData: FormData) {
+  const me = await requireAuth();
+  const name = str(formData.get("name"), 60);
+  const email = normEmail(str(formData.get("email"), 120));
+  if (!name || !validEmail(email)) redirect("/admin/akun?err=Nama+dan+email+wajib+valid");
+  const taken = await first<{ id: number }>("SELECT id FROM admins WHERE email = ? AND id != ?", email, me.id);
+  if (taken) redirect("/admin/akun?err=Email+sudah+dipakai+akun+lain");
+  await stmt("UPDATE admins SET name = ?, email = ? WHERE id = ?", name, email, me.id).run();
+  redirect("/admin/akun?ok=profil");
+}
+
+export async function changePasswordAction(formData: FormData) {
+  const me = await requireAuth();
+  const cur = String(formData.get("current") ?? "");
+  const pw = String(formData.get("password") ?? "");
+  if (!(await verifyPassword(me.id, cur))) redirect("/admin/akun?err=Password+lama+salah");
+  if (pw.length < PASSWORD_MIN) redirect(`/admin/akun?err=Password+baru+minimal+${PASSWORD_MIN}+karakter`);
+  if (pw !== String(formData.get("password2") ?? "")) redirect("/admin/akun?err=Konfirmasi+password+tidak+sama");
+  const { salt, hash } = await hashPassword(pw);
+  await stmt("UPDATE admins SET pw_hash = ?, pw_salt = ? WHERE id = ?", hash, salt, me.id).run();
+  await endOtherSessions(me.id);
+  redirect("/admin/akun?ok=password");
+}
+
+export async function approveAdminAction(formData: FormData) {
+  await requireAuth();
+  await stmt("UPDATE admins SET status = 'active' WHERE id = ? AND status = 'pending'", int(formData.get("id"))).run();
+  redirect("/admin/akun?ok=setuju");
+}
+
+export async function removeAdminAction(formData: FormData) {
+  const me = await requireAuth();
+  const id = int(formData.get("id"));
+  const target = await first<{ role: string; status: string }>("SELECT role, status FROM admins WHERE id = ?", id);
+  if (!target || id === me.id) redirect("/admin/akun");
+  // pendaftar yang menunggu boleh ditolak siapa saja; akun aktif hanya bisa dihapus pemilik
+  if (target.status === "active" && me.role !== "owner") redirect("/admin/akun?err=Hanya+pemilik+yang+bisa+menghapus+akun+aktif");
+  if (target.role === "owner") redirect("/admin/akun?err=Akun+pemilik+tidak+bisa+dihapus");
+  await batch([stmt("DELETE FROM sessions WHERE admin_id = ?", id), stmt("DELETE FROM admins WHERE id = ?", id)]);
+  redirect(`/admin/akun?ok=${target.status === "pending" ? "tolak" : "hapus"}`);
 }
 
 export async function setStatusAction(formData: FormData) {

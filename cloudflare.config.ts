@@ -13,7 +13,6 @@ export default defineConfig({
     env: {
       ASSETS: bindings.assets(),
       DB: bindings.d1({ name: "savwa-db" }),
-      ADMIN_PASSWORD: bindings.secret(),
     },
   }),
 });

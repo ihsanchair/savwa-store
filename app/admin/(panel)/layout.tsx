@@ -1,9 +1,9 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { requireAuth } from "@/lib/auth";
-import { logoutAction } from "../actions";
+import { first } from "@/lib/db";
 import { BottomNav, RailNav } from "@/components/AdminNav";
-import { IconLogout, IconPlus, IconStore } from "@/components/Icons";
+import { IconPlus, IconStore } from "@/components/Icons";
 import { Logo, LogoMark } from "@/components/Logo";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +13,28 @@ export const metadata: Metadata = {
 };
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
-  await requireAuth();
+  const me = await requireAuth();
+  const pending = (await first<{ c: number }>("SELECT COUNT(*) c FROM admins WHERE status = 'pending'"))?.c ?? 0;
+  const initials = me.name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase();
+  const avatar = (size: string) => (
+    <Link
+      href="/admin/akun"
+      title={`${me.name} · Akun`}
+      className={`relative grid ${size} place-items-center rounded-full bg-[#2E241C] text-xs font-semibold text-[#F5F0E8]`}
+    >
+      {initials}
+      {pending > 0 && (
+        <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-[#EA7A2B] px-1 text-[10px] text-white ring-2 ring-white">
+          {pending}
+        </span>
+      )}
+    </Link>
+  );
   return (
     <div className="min-h-screen bg-[#F4F3F1] text-[#1C1917] lg:p-3">
       <div className="min-h-screen lg:flex lg:min-h-[calc(100vh-24px)] lg:overflow-hidden lg:rounded-2xl lg:border lg:border-[#E7E5E4] lg:bg-white">
@@ -35,11 +56,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
             <a href="/" target="_blank" title="Lihat toko" className="grid h-10 w-10 place-items-center rounded-xl text-[#A8A29E] hover:bg-[#F4F3F1] hover:text-[#1C1917]">
               <IconStore />
             </a>
-            <form action={logoutAction}>
-              <button title="Keluar" className="grid h-10 w-10 place-items-center rounded-xl text-[#A8A29E] hover:bg-[#F4F3F1] hover:text-[#1C1917]">
-                <IconLogout />
-              </button>
-            </form>
+            {avatar("h-9 w-9")}
           </div>
         </aside>
 
@@ -55,15 +72,21 @@ export default async function PanelLayout({ children }: { children: React.ReactN
             >
               <IconPlus className="h-3.5 w-3.5" /> Pesanan WA
             </Link>
-            <form action={logoutAction}>
-              <button title="Keluar" className="grid h-8 w-8 place-items-center rounded-full text-[#78716C]">
-                <IconLogout className="h-4 w-4" />
-              </button>
-            </form>
+            {avatar("h-8 w-8")}
           </div>
         </header>
 
-        <main className="min-w-0 flex-1 pb-24 lg:h-[calc(100vh-24px)] lg:overflow-y-auto lg:pb-0">{children}</main>
+        <main className="min-w-0 flex-1 pb-24 lg:h-[calc(100vh-24px)] lg:overflow-y-auto lg:pb-0">
+          {pending > 0 && (
+            <Link
+              href="/admin/akun"
+              className="flex items-center justify-center gap-2 border-b border-[#FBD9BF] bg-[#FDEFE4] px-4 py-2 text-sm text-[#C25E16]"
+            >
+              {pending} pendaftar menunggu persetujuan · <b className="underline">Lihat</b>
+            </Link>
+          )}
+          {children}
+        </main>
       </div>
       <BottomNav />
     </div>

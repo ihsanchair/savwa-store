@@ -14,25 +14,23 @@ Ganti nomor (format 62..., tanpa +):
 NEXT_PUBLIC_WA_NUMBER=62812xxxxxxx npm run build:vinext
 ```
 
-## 3. Siapkan password admin (jangan di-commit)
-Buat file `secrets.env` berisi (minimal 8 karakter, pakai yang panjang):
-```
-ADMIN_PASSWORD=isi-password-panjang-di-sini
-```
+## 3. Akun admin
+Tidak perlu secret. Akun dibuat lewat halaman `/admin/daftar`: akun pertama jadi pemilik,
+pendaftar berikutnya harus disetujui di menu Akun.
 
 ## 4. Deploy (database D1 `savwa-db` dibuat otomatis)
 ```
-npx cf deploy --prebuilt --secrets-file secrets.env
+npx cf deploy --prebuilt
 ```
 
 ## 5. Isi database (sekali saja)
 ```
 npx cf d1 list                       # salin ID database savwa-db
-npx cf d1 migrations apply <ID-DB>   # menjalankan migrations/0001 dan 0002
+npx cf d1 migrations apply <ID-DB>   # menjalankan semua file di migrations/
 ```
 Setelah itu buka alamat workers.dev yang ditampilkan:
 - `/` etalase toko
-- `/admin` dashboard (login pakai ADMIN_PASSWORD)
+- `/admin` dashboard (daftar akun pertama di `/admin/daftar`)
 
 ## 6. Pasang domain savwa.store
 1. Cloudflare dashboard → Add a site → `savwa.store` (paket Free).
@@ -41,5 +39,5 @@ Setelah itu buka alamat workers.dev yang ditampilkan:
 
 ## Catatan
 - Harga modal ada di `migrations/0002_seed_products.sql` dan database. Jangan buat repo ini publik.
-- Mengubah nomor WhatsApp atau kode etalase: build ulang (langkah 2) lalu `npx cf deploy --prebuilt --secrets-file secrets.env`.
+- Mengubah nomor WhatsApp atau kode etalase: build ulang (langkah 2) lalu `npx cf deploy --prebuilt`.
 - Mengganti password admin: ubah `secrets.env`, deploy ulang (semua sesi login lama otomatis keluar).
