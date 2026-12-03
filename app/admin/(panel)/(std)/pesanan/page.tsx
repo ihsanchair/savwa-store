@@ -42,7 +42,7 @@ export default async function Pesanan({
         <h1 className="text-xl font-bold">Pesanan</h1>
         <Link
           href="/admin/pesanan/baru"
-          className="rounded-full bg-[#7A2E1E] px-4 py-2 text-sm font-semibold text-white"
+          className="rounded-full bg-[#2E241C] px-4 py-2 text-sm font-semibold text-white"
         >
           + Pesanan manual
         </Link>
@@ -50,7 +50,7 @@ export default async function Pesanan({
       <div className="flex flex-wrap gap-2 text-sm">
         <Link
           href="/admin/pesanan"
-          className={`rounded-full border px-3 py-1 ${!filter ? "border-[#7A2E1E] bg-[#7A2E1E] text-white" : "border-[#E0CDB0] bg-white"}`}
+          className={`rounded-full border px-3 py-1 ${!filter ? "border-[#2E241C] bg-[#2E241C] text-white" : "border-[#E7E5E4] bg-white"}`}
         >
           Semua
         </Link>
@@ -58,7 +58,7 @@ export default async function Pesanan({
           <Link
             key={s}
             href={`/admin/pesanan?status=${s}`}
-            className={`rounded-full border px-3 py-1 ${filter === s ? "border-[#7A2E1E] bg-[#7A2E1E] text-white" : "border-[#E0CDB0] bg-white"}`}
+            className={`rounded-full border px-3 py-1 ${filter === s ? "border-[#2E241C] bg-[#2E241C] text-white" : "border-[#E7E5E4] bg-white"}`}
           >
             {STATUS_LABEL[s]}
           </Link>
@@ -66,18 +66,18 @@ export default async function Pesanan({
       </div>
 
       {rows.length === 0 ? (
-        <p className="rounded-2xl bg-white p-6 text-center text-[#6B4A36]">Belum ada pesanan.</p>
+        <p className="rounded-2xl bg-white p-6 text-center text-[#78716C]">Belum ada pesanan.</p>
       ) : (
         <ul className="space-y-2">
           {rows.map((o) => (
             <li key={o.id}>
               <Link
                 href={`/admin/pesanan/${o.id}`}
-                className="flex items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-sm"
+                className="flex items-center justify-between gap-3 rounded-2xl bg-white p-4 border border-[#E7E5E4]"
               >
                 <div className="min-w-0">
                   <p className="truncate font-semibold">{o.customer_name}</p>
-                  <p className="text-xs text-[#6B4A36]">
+                  <p className="text-xs text-[#78716C]">
                     {o.code} · {fmtDateTime(o.created_at)} · {o.items} item
                     {o.source === "manual" ? " · manual" : ""}
                   </p>

@@ -24,20 +24,20 @@ export default async function Pelanggan() {
     <div className="space-y-4">
       <h1 className="text-xl font-bold">Pelanggan</h1>
       {rows.length === 0 ? (
-        <p className="rounded-2xl bg-white p-6 text-center text-[#6B4A36]">Belum ada pelanggan.</p>
+        <p className="rounded-2xl bg-white p-6 text-center text-[#78716C]">Belum ada pelanggan.</p>
       ) : (
         <ul className="space-y-2">
           {rows.map((c) => {
             const wa = waLink(c.phone);
             return (
-              <li key={c.id} className="flex items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-sm">
+              <li key={c.id} className="flex items-center justify-between gap-3 rounded-2xl bg-white p-4 border border-[#E7E5E4]">
                 <div className="min-w-0">
                   <p className="truncate font-semibold">{c.name}</p>
-                  <p className="truncate text-xs text-[#6B4A36]">
+                  <p className="truncate text-xs text-[#78716C]">
                     {c.phone ?? "-"}
                     {c.address ? ` · ${c.address}` : ""}
                   </p>
-                  <p className="text-xs text-[#6B4A36]">
+                  <p className="text-xs text-[#78716C]">
                     {c.orders} pesanan · {rupiah(c.spent)}
                     {c.last ? ` · terakhir ${fmtDate(c.last)}` : ""}
                   </p>

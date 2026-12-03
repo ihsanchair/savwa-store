@@ -1,7 +1,7 @@
 import Planner, { type PlanProduct } from "@/components/Planner";
 import { all, fmtDate, wibToday } from "@/lib/db";
 import { rupiah } from "@/lib/products";
-import { addPurchaseAction } from "../../actions";
+import { addPurchaseAction } from "@/app/admin/actions";
 
 export default async function Belanja({
   searchParams,
@@ -25,7 +25,7 @@ export default async function Belanja({
     <div className="space-y-5">
       <div>
         <h1 className="text-xl font-bold">Belanja ke pusat</h1>
-        <p className="mt-1 text-sm text-[#6B4A36]">
+        <p className="mt-1 text-sm text-[#78716C]">
           Jumlah awal diisi otomatis dari kekurangan stok (pesanan yang belum ada barangnya + batas minimum).
           Ubah sesuai rencana, lihat apakah sudah mencapai minimal order, lalu catat.
         </p>
@@ -35,17 +35,17 @@ export default async function Belanja({
 
       <Planner products={products} action={addPurchaseAction} today={today} />
 
-      <section className="rounded-2xl bg-white p-4 shadow-sm">
+      <section className="rounded-2xl bg-white p-4 border border-[#E7E5E4]">
         <h2 className="mb-2 font-semibold">Riwayat belanja</h2>
         {history.length === 0 ? (
-          <p className="text-sm text-[#6B4A36]">Belum ada.</p>
+          <p className="text-sm text-[#78716C]">Belum ada.</p>
         ) : (
-          <ul className="divide-y divide-[#F0E4D0] text-sm">
+          <ul className="divide-y divide-[#F0EEEB] text-sm">
             {history.map((h) => (
               <li key={h.id} className="flex justify-between gap-3 py-2">
                 <span>
                   {fmtDate(h.date)} · {h.qty} pcs · {h.tier}
-                  {h.note ? <span className="text-[#6B4A36]"> · {h.note}</span> : null}
+                  {h.note ? <span className="text-[#78716C]"> · {h.note}</span> : null}
                 </span>
                 <span className="shrink-0 font-semibold">{rupiah(h.total + h.shipping)}</span>
               </li>

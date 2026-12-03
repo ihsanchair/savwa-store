@@ -75,13 +75,13 @@ export default function Planner({
       <input type="hidden" name="items" value={JSON.stringify(items)} />
       <input type="hidden" name="tier" value={t.eq >= 60 ? "pasukan" : t.eq >= 12 || t.pouch >= 48 ? "reseller" : "dropship"} />
 
-      <div className="sticky top-14 z-10 rounded-2xl border border-[#E0D2BA] bg-white p-3 text-sm shadow">
+      <div className="sticky top-14 lg:top-3 z-10 rounded-2xl border border-[#E7E5E4] bg-white p-3 text-sm border-[#E7E5E4]">
         <p>
           <b>Toples:</b> {t.reg} reguler + {t.mini} mini = <b>{t.eq}</b> setara reguler →{" "}
           <b className={t.eq >= 6 ? "text-green-700" : "text-red-600"}>{tokplesTier(t.eq)}</b>
         </p>
         <p>
-          <b>Pouch:</b> {t.pouch} → <b className={t.pouch >= 48 ? "text-green-700" : "text-[#6B4A36]"}>{pouchTier(t.pouch)}</b>
+          <b>Pouch:</b> {t.pouch} → <b className={t.pouch >= 48 ? "text-green-700" : "text-[#78716C]"}>{pouchTier(t.pouch)}</b>
         </p>
         <p className="mt-1 text-base font-bold">Perkiraan modal: {rp(t.total)}</p>
         {t.eq > 0 && t.pouch > 0 && (
@@ -89,7 +89,7 @@ export default function Planner({
             Toples dan pouch tidak bisa digabung untuk mencapai minimal, jadi hitung terpisah (atau beli dalam dua invoice).
           </p>
         )}
-        <p className="mt-1 text-xs text-[#6B4A36]">
+        <p className="mt-1 text-xs text-[#78716C]">
           Minimal: Dropship 6 reguler/12 mini · Reseller 12 reguler/24 mini/48 pouch · Pasukan 60/120/120.
           2 mini dihitung 1 reguler.
         </p>
@@ -98,14 +98,14 @@ export default function Planner({
       {groups.map(([label, cat]) => (
         <section key={cat} className="space-y-1">
           <h3 className="font-semibold">{label}</h3>
-          <div className="divide-y divide-[#F0E4D0] rounded-2xl bg-white shadow-sm">
+          <div className="divide-y divide-[#F0EEEB] rounded-2xl bg-white border border-[#E7E5E4]">
             {products
               .filter((p) => p.category === cat)
               .map((p) => (
                 <div key={p.id} className="flex items-center gap-2 px-3 py-2 text-sm">
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">{p.name}</p>
-                    <p className={`text-xs ${p.stock < 0 ? "text-red-600" : "text-[#6B4A36]"}`}>
+                    <p className={`text-xs ${p.stock < 0 ? "text-red-600" : "text-[#78716C]"}`}>
                       stok {p.stock}
                     </p>
                   </div>
@@ -115,7 +115,7 @@ export default function Planner({
                     placeholder="modal"
                     inputMode="numeric"
                     onChange={(e) => setCost((c) => ({ ...c, [p.id]: Number(e.target.value.replace(/\D/g, "")) }))}
-                    className="w-20 rounded border border-[#E0CDB0] px-2 py-1 text-right"
+                    className="w-20 rounded border border-[#E7E5E4] px-2 py-1 text-right"
                   />
                   <input
                     aria-label="Jumlah"
@@ -123,7 +123,7 @@ export default function Planner({
                     min={0}
                     value={qty[p.id] || 0}
                     onChange={(e) => setQty((q) => ({ ...q, [p.id]: Math.max(0, Number(e.target.value) || 0) }))}
-                    className="w-16 rounded border border-[#E0CDB0] px-2 py-1 text-center font-semibold"
+                    className="w-16 rounded border border-[#E7E5E4] px-2 py-1 text-center font-semibold"
                   />
                 </div>
               ))}
@@ -131,19 +131,19 @@ export default function Planner({
         </section>
       ))}
 
-      <div className="space-y-2 rounded-2xl bg-white p-4 shadow-sm">
+      <div className="space-y-2 rounded-2xl bg-white p-4 border border-[#E7E5E4]">
         <h3 className="font-semibold">Catat belanja ini</h3>
-        <p className="text-xs text-[#6B4A36]">
+        <p className="text-xs text-[#78716C]">
           Simpan setelah barang benar-benar dipesan/diterima. Stok akan bertambah sesuai jumlah di atas.
         </p>
         <div className="grid grid-cols-2 gap-2">
-          <input type="date" name="date" defaultValue={today} className="rounded-lg border border-[#E0CDB0] px-3 py-2 text-sm" />
-          <input name="shipping" placeholder="Ongkir dari pusat (Rp)" inputMode="numeric" className="rounded-lg border border-[#E0CDB0] px-3 py-2 text-sm" />
+          <input type="date" name="date" defaultValue={today} className="rounded-lg border border-[#E7E5E4] px-3 py-2 text-sm" />
+          <input name="shipping" placeholder="Ongkir dari pusat (Rp)" inputMode="numeric" className="rounded-lg border border-[#E7E5E4] px-3 py-2 text-sm" />
         </div>
-        <input name="note" placeholder="Catatan (no. invoice, dll)" className="w-full rounded-lg border border-[#E0CDB0] px-3 py-2 text-sm" />
+        <input name="note" placeholder="Catatan (no. invoice, dll)" className="w-full rounded-lg border border-[#E7E5E4] px-3 py-2 text-sm" />
         <button
           disabled={items.length === 0}
-          className="w-full rounded-full bg-[#7A2E1E] py-2.5 font-semibold text-white disabled:opacity-40"
+          className="w-full rounded-full bg-[#2E241C] py-2.5 font-semibold text-white disabled:opacity-40"
         >
           Simpan belanja &amp; tambah stok
         </button>

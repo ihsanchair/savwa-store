@@ -1,5 +1,7 @@
 "use client";
 
+import { Logo } from "@/components/Logo";
+
 import { useEffect, useMemo, useState } from "react";
 import {
   CATEGORIES,
@@ -128,8 +130,8 @@ export default function Store({ products }: { products: Product[] }) {
     <div className="min-h-screen bg-[#FBF6EE] text-[#3B2418]">
       <header className="sticky top-0 z-30 border-b border-[#E8D9C3] bg-[#FBF6EE]/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-          <a href="#" className="text-2xl font-bold tracking-tight text-[#7A2E1E]">
-            savwa<span className="text-[#C98A4B]">.store</span>
+          <a href="#" className="text-[#2E241C]" aria-label="Savwa">
+            <Logo className="h-5 w-auto sm:h-6" />
           </a>
           <button
             onClick={() => setOpen(true)}

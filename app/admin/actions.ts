@@ -72,20 +72,55 @@ export async function createManualOrderAction(formData: FormData) {
   redirect(`/admin/pesanan/${row?.id ?? ""}`);
 }
 
+const CATS = ["reguler", "mini", "pouch", "hampers", "lainnya"];
+
+function productFields(formData: FormData) {
+  const costRaw = str(formData.get("cost"), 12);
+  const color = str(formData.get("color"), 7);
+  const category = str(formData.get("category"), 20);
+  return {
+    name: str(formData.get("name"), 120),
+    category: CATS.includes(category) ? category : "lainnya",
+    size: str(formData.get("size"), 60),
+    color: /^#[0-9a-fA-F]{6}$/.test(color) ? color : "#C98A4B",
+    note: str(formData.get("note"), 200) || null,
+    price: Math.max(0, int(formData.get("price"))),
+    cost: costRaw === "" ? null : Math.max(0, int(costRaw)),
+    stock: int(formData.get("stock")),
+    min_stock: Math.max(0, int(formData.get("min_stock"))),
+    sold_out: formData.get("sold_out") ? 1 : 0,
+    best_seller: formData.get("best_seller") ? 1 : 0,
+    active: formData.get("active") ? 1 : 0,
+  };
+}
+
 export async function updateProductAction(formData: FormData) {
   await requireAuth();
-  const costRaw = str(formData.get("cost"), 12);
+  const id = str(formData.get("id"), 120);
+  const f = productFields(formData);
+  if (!f.name || !f.size) redirect(`/admin/produk/${encodeURIComponent(id)}`);
   await stmt(
-    `UPDATE products SET price = ?, cost = ?, stock = ?, min_stock = ?, sold_out = ?, active = ? WHERE id = ?`,
-    Math.max(0, int(formData.get("price"))),
-    costRaw === "" ? null : Math.max(0, int(costRaw)),
-    int(formData.get("stock")),
-    Math.max(0, int(formData.get("min_stock"))),
-    formData.get("sold_out") ? 1 : 0,
-    formData.get("active") ? 1 : 0,
-    str(formData.get("id"), 120),
+    `UPDATE products SET name = ?, category = ?, size = ?, color = ?, note = ?, price = ?, cost = ?,
+       stock = ?, min_stock = ?, sold_out = ?, best_seller = ?, active = ? WHERE id = ?`,
+    f.name, f.category, f.size, f.color, f.note, f.price, f.cost,
+    f.stock, f.min_stock, f.sold_out, f.best_seller, f.active, id,
   ).run();
-  redirect(`/admin/stok#${encodeURIComponent(str(formData.get("id"), 120))}`);
+  redirect(`/admin/produk/${encodeURIComponent(id)}?ok=1`);
+}
+
+export async function createProductAction(formData: FormData) {
+  await requireAuth();
+  const f = productFields(formData);
+  if (!f.name || !f.size) redirect("/admin/produk/baru?err=Nama+dan+ukuran+wajib+diisi");
+  const slug = f.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "produk";
+  const id = `${slug}-${Math.random().toString(36).slice(2, 6)}`;
+  await stmt(
+    `INSERT INTO products (id, name, category, size, color, note, price, cost, stock, min_stock, sold_out, best_seller, active, sort)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(sort), 0) + 1 FROM products))`,
+    id, f.name, f.category, f.size, f.color, f.note, f.price, f.cost,
+    f.stock, f.min_stock, f.sold_out, f.best_seller, f.active,
+  ).run();
+  redirect(`/admin/produk/${encodeURIComponent(id)}?ok=1`);
 }
 
 export async function addPurchaseAction(formData: FormData) {
